@@ -1,0 +1,5 @@
+{
+  "mods": [
+    { "arquivo": "nome-do-mod.jar", "url": "LINK-DIRETO-DO-MOD", "sha1": "CODIGO-SHA1" }
+  ]
+}
