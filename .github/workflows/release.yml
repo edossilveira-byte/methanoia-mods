@@ -1,0 +1,47 @@
+name: Publicar instalador
+
+# Roda quando você envia uma tag de versão, por exemplo: v1.0.2
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Garante que a tag bate com a versão do package.json.
+      # Sem isso o instalador sairia com a versão errada e o auto-update se confundiria.
+      - name: Conferir versão
+        shell: bash
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "A tag ($GITHUB_REF_NAME) não bate com a versão do package.json (v$V)."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npx vue-tsc
+      - run: npx vite build
+      - run: npx electron-builder --win --publish never
+
+      # O latest.yml e o .blockmap são necessários para o auto-update do launcher funcionar.
+      - name: Criar Release no GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*/METHANOIA-Setup-*.exe
+            release/*/METHANOIA-Setup-*.exe.blockmap
+            release/*/latest.yml
+          generate_release_notes: true
